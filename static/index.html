@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shadow Convert — Universal File Converter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #000000;
+            --surface: rgba(255,255,255,0.04);
+            --elevated: #0A0A0F;
+            --glass-bg: rgba(255,255,255,0.04);
+            --glass-border: rgba(255,255,255,0.08);
+            --glass-glow: inset 0 1px 0 rgba(255,255,255,0.06);
+            --text: #E8E8ED;
+            --text-secondary: rgba(255,255,255,0.55);
+            --text-muted: rgba(255,255,255,0.35);
+            --primary: #0055FF;
+            --secondary: #7C3AED;
+            --accent: #A855F7;
+            --success: #10B981;
+            --danger: #EF4444;
+            --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 600px 400px at 20% 20%, rgba(124,58,237,0.06), transparent),
+                radial-gradient(ellipse 500px 350px at 80% 80%, rgba(0,85,255,0.04), transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header ─────────────────────────── */
+        .header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            background: rgba(0,0,0,0.6);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .logo-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-muted);
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        /* ── Navigation ─────────────────────── */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            padding: 16px 32px 0;
+            position: relative;
+            z-index: 10;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 8px 16px;
+            border-radius: 8px 8px 0 0;
+            background: transparent;
+            border: 1px solid transparent;
+            border-bottom: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 280ms var(--ease);
+        }
+
+        .nav-tab:hover {
+            color: var(--text-secondary);
+            background: var(--glass-bg);
+        }
+
+        .nav-tab.active {
+            color: var(--text);
+            background: var(--glass-bg);
+            border-color: var(--glass-border);
+            box-shadow: var(--glass-glow);
+        }
+
+        /* ── Main Container ─────────────────── */
+        .main {
+            position: relative;
+            z-index: 10;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 32px 24px 64px;
+        }
+
+        .page-title {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .page-title h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .page-title p {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* ── Conversion Cards Grid ──────────── */
+        .conversion-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin: 24px 0;
+        }
+
+        .conv-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 16px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 280ms var(--ease);
+            box-shadow: var(--glass-glow);
+            backdrop-filter: blur(20px);
+        }
+
+        .conv-card:hover {
+            border-color: rgba(124,58,237,0.25);
+            transform: translateY(-2px);
+            background: rgba(255,255,255,0.06);
+        }
+
+        .conv-card.active {
+            border-color: var(--primary);
+            background: rgba(0,85,255,0.08);
+            box-shadow: 0 0 20px rgba(0,85,255,0.1);
+        }
+
+        .conv-card .icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .conv-card .label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+        }
+
+        .conv-card .formats {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ── Drop Zone ──────────────────────── */
+        .drop-zone {
+            position: relative;
+            border: 2px dashed var(--glass-border);
+            border-radius: 16px;
+            padding: 48px 24px;
+            text-align: center;
+            margin: 24px 0;
+            transition: all 280ms var(--ease);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            cursor: pointer;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(0,85,255,0.04);
+        }
+
+        .drop-zone.dragover {
+            transform: scale(1.01);
+            box-shadow: 0 0 40px rgba(0,85,255,0.1);
+        }
+
+        .drop-zone .drop-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.7;
+        }
+
+        .drop-zone h3 {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .drop-zone p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .drop-zone input[type="file"] {
+            display: none;
+        }
+
+        .btn-upload {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 280ms var(--ease);
+        }
+
+        .btn-upload:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(0,85,255,0.3);
+        }
+
+        /* ── Options bar ────────────────────── */
+        .options-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin: 16px 0;
+            flex-wrap: wrap;
+        }
+
+        .option-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .option-group label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+        }
+
+        .quality-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 280ms var(--ease);
+        }
+
+        .quality-btn:hover { border-color: rgba(255,255,255,0.15); }
+        .quality-btn.active {
+            border-color: var(--primary);
+            color: var(--text);
+            background: rgba(0,85,255,0.1);
+        }
+
+        /* ── Target format selector ─────────── */
+        .target-selector {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 16px 0;
+            flex-wrap: wrap;
+        }
+
+        .target-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            padding: 8px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 280ms var(--ease);
+            text-transform: uppercase;
+        }
+
+        .target-btn:hover { border-color: rgba(124,58,237,0.25); color: var(--text); }
+        .target-btn.active {
+            border-color: var(--accent);
+            color: white;
+            background: rgba(168,85,247,0.15);
+        }
+
+        /* ── File preview ───────────────────── */
+        .file-preview {
+            display: none;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin: 16px 0;
+            backdrop-filter: blur(20px);
+        }
+
+        .file-preview.visible { display: flex; align-items: center; gap: 16px; }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-info .name {
+            font-size: 14px;
+            font-weight: 500;
+            word-break: break-all;
+        }
+
+        .file-info .meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .btn-remove {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px;
+            transition: color 280ms var(--ease);
+        }
+
+        .btn-remove:hover { color: var(--danger); }
+
+        /* ── Convert button ─────────────────── */
+        .convert-section {
+            text-align: center;
+            margin: 24px 0;
+        }
+
+        .btn-convert {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 40px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 280ms var(--ease);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-convert:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(0,85,255,0.3);
+        }
+
+        .btn-convert:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-convert.loading {
+            pointer-events: none;
+        }
+
+        .btn-convert.loading::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* ── Progress ───────────────────────── */
+        .progress-bar {
+            display: none;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--surface);
+            margin: 16px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar.visible { display: block; }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 300ms var(--ease);
+            width: 0%;
+        }
+
+        /* ── Results ────────────────────────── */
+        .results {
+            display: none;
+            margin: 24px 0;
+        }
+
+        .results.visible { display: block; }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .results-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        .btn-download-all {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: 1px solid var(--success);
+            border-radius: 8px;
+            background: rgba(16,185,129,0.1);
+            color: var(--success);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 280ms var(--ease);
+        }
+
+        .btn-download-all:hover {
+            background: rgba(16,185,129,0.2);
+            transform: translateY(-1px);
+        }
+
+        .result-file {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: all 280ms var(--ease);
+        }
+
+        .result-file:hover {
+            border-color: rgba(255,255,255,0.12);
+        }
+
+        .result-file .file-icon { font-size: 20px; }
+
+        .result-file .file-name {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .btn-dl {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 14px;
+            border: 1px solid var(--primary);
+            border-radius: 6px;
+            background: rgba(0,85,255,0.1);
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 280ms var(--ease);
+        }
+
+        .btn-dl:hover {
+            background: rgba(0,85,255,0.2);
+        }
+
+        /* ── Merge zone ─────────────────────── */
+        .merge-list {
+            display: none;
+            margin: 16px 0;
+        }
+
+        .merge-list.visible { display: block; }
+
+        .merge-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .merge-item .idx {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            width: 20px;
+        }
+
+        .merge-item .name { flex: 1; }
+
+        /* ── Footer ─────────────────────────── */
+        .footer {
+            text-align: center;
+            padding: 32px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .footer p {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-muted);
+        }
+
+        .features {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .feature {
+            text-align: center;
+            max-width: 180px;
+        }
+
+        .feature .feat-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .feature .feat-title {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .feature .feat-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* ── Toast ──────────────────────────── */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            z-index: 999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 300ms var(--ease);
+            backdrop-filter: blur(20px);
+        }
+
+        .toast.visible { transform: translateY(0); opacity: 1; }
+        .toast.error { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #FCA5A5; }
+        .toast.success { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #6EE7B7; }
+
+        /* ── Responsive ─────────────────────── */
+        @media (max-width: 768px) {
+            .header { padding: 12px 16px; }
+            .main { padding: 20px 16px 48px; }
+            .page-title h1 { font-size: 24px; }
+            .conversion-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .drop-zone { padding: 32px 16px; }
+            .drop-zone .drop-icon { font-size: 36px; }
+            .features { gap: 16px; }
+            body::before { background-size: 40px 40px; }
+            .nav-tabs { gap: 2px; padding: 12px 16px 0; }
+            .nav-tab { font-size: 10px; padding: 6px 10px; }
+        }
+
+        @media (max-width: 375px) {
+            .conversion-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        /* ── Scrollbar ──────────────────────── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="logo">
+        <div class="logo-icon">S</div>
+        <span class="logo-text">Shadow Convert</span>
+        <span class="logo-badge">v1.0</span>
+    </div>
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em;">
+        Zero Ads &bull; Zero Tracking &bull; 100% Free
+    </div>
+</header>
+
+<nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="convert">Convertir</button>
+    <button class="nav-tab" data-tab="merge">Fusionner PDF</button>
+</nav>
+
+<main class="main">
+
+    <!-- ── CONVERT TAB ──────────────── -->
+    <section id="tab-convert">
+        <div class="page-title">
+            <h1>Convertisseur Universel</h1>
+            <p>PDF, Images, Documents — conversion instantanee, sans limite</p>
+        </div>
+
+        <div class="conversion-grid" id="convGrid">
+            <div class="conv-card active" data-from="pdf" data-default-to="jpg">
+                <div class="icon">📄</div>
+                <div class="label">PDF → Image</div>
+                <div class="formats">JPG, PNG</div>
+            </div>
+            <div class="conv-card" data-from="pdf" data-default-to="docx">
+                <div class="icon">📝</div>
+                <div class="label">PDF → Word</div>
+                <div class="formats">DOCX</div>
+            </div>
+            <div class="conv-card" data-from="pdf" data-default-to="txt">
+                <div class="icon">📃</div>
+                <div class="label">PDF → Texte</div>
+                <div class="formats">TXT</div>
+            </div>
+            <div class="conv-card" data-from="jpg" data-default-to="pdf">
+                <div class="icon">🖼️</div>
+                <div class="label">Image → PDF</div>
+                <div class="formats">JPG, PNG, WEBP</div>
+            </div>
+            <div class="conv-card" data-from="jpg" data-default-to="png">
+                <div class="icon">🔄</div>
+                <div class="label">Image → Image</div>
+                <div class="formats">JPG ↔ PNG ↔ WEBP</div>
+            </div>
+            <div class="conv-card" data-from="docx" data-default-to="pdf">
+                <div class="icon">📑</div>
+                <div class="label">Word → PDF</div>
+                <div class="formats">DOCX</div>
+            </div>
+            <div class="conv-card" data-from="txt" data-default-to="pdf">
+                <div class="icon">📋</div>
+                <div class="label">Texte → PDF</div>
+                <div class="formats">TXT</div>
+            </div>
+        </div>
+
+        <!-- Target format selector -->
+        <div class="target-selector" id="targetSelector"></div>
+
+        <!-- Quality options (shown for image output) -->
+        <div class="options-bar" id="qualityBar" style="display:none;">
+            <div class="option-group">
+                <label>Qualite</label>
+                <button class="quality-btn" data-q="web">72 DPI</button>
+                <button class="quality-btn active" data-q="screen">150 DPI</button>
+                <button class="quality-btn" data-q="print">300 DPI</button>
+            </div>
+        </div>
+
+        <!-- Gutenberg Seal toggle + Source URL -->
+        <div class="options-bar">
+            <div class="option-group">
+                <label>Sceau de la Reine</label>
+                <button class="quality-btn active" id="sealToggle" data-seal="true" title="Ajoute un QR code + watermark Shadows Company discret">◆ Actif</button>
+            </div>
+            <div class="option-group" style="flex:1; margin-left:16px;">
+                <label>Source URL <span style="opacity:0.5; font-size:10px;">QR top-left</span></label>
+                <input type="text" id="sourceUrl" placeholder="https://x.com/... ou https://instagram.com/..." style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:8px; color:#E8E8ED; padding:6px 10px; font-size:12px; font-family:'Inter',sans-serif; width:100%; outline:none;">
+            </div>
+        </div>
+
+        <!-- Drop zone -->
+        <div class="drop-zone" id="dropZone">
+            <div class="drop-icon">⬆️</div>
+            <h3>Deposez votre fichier ici</h3>
+            <p>ou cliquez pour parcourir — max 50 MB</p>
+            <button class="btn-upload" id="btnBrowse">Choisir un fichier</button>
+            <input type="file" id="fileInput">
+        </div>
+
+        <!-- File preview -->
+        <div class="file-preview" id="filePreview">
+            <div style="font-size:28px;">📎</div>
+            <div class="file-info">
+                <div class="name" id="fileName"></div>
+                <div class="meta" id="fileMeta"></div>
+            </div>
+            <button class="btn-remove" id="btnRemove" title="Retirer">✕</button>
+        </div>
+
+        <!-- Convert button -->
+        <div class="convert-section">
+            <button class="btn-convert" id="btnConvert" disabled>
+                <span>⚡</span> Convertir
+            </button>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <!-- Results -->
+        <div class="results" id="results">
+            <div class="results-header">
+                <h3>✓ Conversion terminee</h3>
+                <a class="btn-download-all" id="btnDownloadAll">⬇ Tout telecharger (.zip)</a>
+            </div>
+            <div id="resultFiles"></div>
+        </div>
+    </section>
+
+    <!-- ── MERGE TAB ────────────────── -->
+    <section id="tab-merge" style="display:none;">
+        <div class="page-title">
+            <h1>Fusionner des PDF</h1>
+            <p>Combinez plusieurs fichiers PDF en un seul document</p>
+        </div>
+
+        <div class="drop-zone" id="mergeDropZone">
+            <div class="drop-icon">📑</div>
+            <h3>Deposez vos PDF ici</h3>
+            <p>Minimum 2 fichiers PDF — max 50 MB chacun</p>
+            <button class="btn-upload" id="btnMergeBrowse">Choisir des fichiers</button>
+            <input type="file" id="mergeFileInput" multiple accept=".pdf">
+        </div>
+
+        <div class="merge-list" id="mergeList"></div>
+
+        <div class="convert-section">
+            <button class="btn-convert" id="btnMerge" disabled>
+                <span>🔗</span> Fusionner
+            </button>
+        </div>
+
+        <div class="progress-bar" id="mergeProgressBar">
+            <div class="progress-fill" id="mergeProgressFill"></div>
+        </div>
+
+        <div class="results" id="mergeResults">
+            <div class="results-header">
+                <h3>✓ Fusion terminee</h3>
+            </div>
+            <div id="mergeResultFiles"></div>
+        </div>
+    </section>
+
+    <!-- ── Features ─────────────────── -->
+    <div class="features">
+        <div class="feature">
+            <div class="feat-icon">🔒</div>
+            <div class="feat-title">100% Local</div>
+            <div class="feat-desc">Vos fichiers restent sur votre machine. Zero cloud.</div>
+        </div>
+        <div class="feature">
+            <div class="feat-icon">⚡</div>
+            <div class="feat-title">Instantane</div>
+            <div class="feat-desc">Conversion directe, pas de file d'attente.</div>
+        </div>
+        <div class="feature">
+            <div class="feat-icon">♾️</div>
+            <div class="feat-title">Illimite</div>
+            <div class="feat-desc">Pas de quota, pas de compte, pas de limite.</div>
+        </div>
+        <div class="feature">
+            <div class="feat-icon">🛡️</div>
+            <div class="feat-title">Zero Tracking</div>
+            <div class="feat-desc">Aucune donnee collectee, jamais.</div>
+        </div>
+    </div>
+
+</main>
+
+<footer class="footer">
+    <p>Shadow Convert — Shadows Company &bull; ADA System</p>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
